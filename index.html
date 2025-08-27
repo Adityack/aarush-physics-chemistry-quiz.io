@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Science Quiz | Class 8</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+        .quiz-container {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            overflow: hidden;
+            transition: all 0.3s ease-in-out;
+        }
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+            border-width: 2px;
+        }
+        .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .option-btn.correct {
+            background-color: #dcfce7;
+            border-color: #22c55e;
+            color: #166534;
+            animation: pulse-correct 0.5s;
+        }
+        .option-btn.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+            animation: shake-incorrect 0.5s;
+        }
+        .explanation-box {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .progress-bar-inner {
+            transition: width 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse-correct {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes shake-incorrect {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        #start-screen, #quiz-screen, #score-screen {
+            animation: fadeIn 0.7s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-100 to-purple-100">
+
+    <div id="quiz-app" class="w-full max-w-3xl mx-auto">
+        <!-- Start Screen -->
+        <div id="start-screen" class="quiz-container text-center p-8 md:p-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-800 mb-4">Welcome to the Science Quiz!</h1>
+            <p class="text-slate-600 text-lg mb-8">Test your knowledge with 150 questions from Physics, Chemistry, and Biology for Class 8.</p>
+            <button id="start-btn" class="w-full md:w-auto bg-blue-600 text-white font-bold py-3 px-8 rounded-full text-xl hover:bg-blue-700 transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300">
+                Start Quiz
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="quiz-container hidden">
+            <div class="p-6 md:p-8">
+                <div class="flex justify-between items-center mb-4">
+                    <div id="progress-text" class="text-slate-500 font-medium">Question 1 / 150</div>
+                    <div id="score-text" class="text-blue-600 font-bold text-lg">Score: 0</div>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 mb-6">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full" style="width: 0%"></div>
+                </div>
+                <h2 id="question-text" class="text-2xl md:text-3xl font-bold mb-6 min-h-[100px]">Loading question...</h2>
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Options will be dynamically inserted here -->
+                </div>
+            </div>
+            <div id="feedback-container" class="p-6 md:p-8 border-t border-slate-200">
+                 <div id="explanation-box" class="hidden bg-slate-50 p-4 rounded-lg">
+                    <h3 id="explanation-title" class="font-bold text-lg mb-2"></h3>
+                    <p id="explanation-text" class="text-slate-700"></p>
+                </div>
+                <button id="next-btn" class="w-full mt-4 bg-slate-800 text-white font-bold py-3 px-6 rounded-lg hover:bg-slate-900 transition-transform transform hover:scale-102 focus:outline-none focus:ring-4 focus:ring-slate-300 hidden">Next Question</button>
+            </div>
+        </div>
+
+        <!-- Score Screen -->
+        <div id="score-screen" class="quiz-container text-center p-8 md:p-12 hidden">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-800 mb-2">Quiz Complete!</h1>
+            <p id="final-score-text" class="text-slate-600 text-2xl mb-4">Your final score is 0 out of 0.</p>
+            <p id="score-feedback-text" class="text-lg mb-8"></p>
+            <button id="restart-btn" class="w-full md:w-auto bg-blue-600 text-white font-bold py-3 px-8 rounded-full text-xl hover:bg-blue-700 transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            // Chemistry: Language of Chemistry
+            {
+                question: "What is the symbol for the element Potassium?",
+                options: ["P", "Po", "K", "Pt"],
+                answer: "K",
+                explanation: "The symbol for Potassium is K, which is derived from its Latin name 'Kalium'."
+            },
+            {
+                question: "What is the valency of Magnesium in Magnesium Chloride (MgCl₂)?",
+                options: ["1", "2", "3", "4"],
+                answer: "2",
+                explanation: "In MgCl₂, one Magnesium atom combines with two Chlorine atoms. Since Chlorine has a valency of 1, Magnesium's valency is 2."
+            },
+            {
+                question: "A radical made up of two or more kinds of atoms is called a...",
+                options: ["Simple radical", "Compound radical", "Basic radical", "Acid radical"],
+                answer: "Compound radical",
+                explanation: "A compound radical, like Ammonium (NH₄⁺) or Carbonate (CO₃²⁻), consists of a group of atoms from different elements that act as a single unit with a charge."
+            },
+            {
+                question: "What principle is the balancing of chemical equations based on?",
+                options: ["Law of Constant Proportions", "Law of Conservation of Mass", "Law of Multiple Proportions", "Avogadro's Law"],
+                answer: "Law of Conservation of Mass",
+                explanation: "Balancing equations ensures that the number of atoms of each element is the same on both the reactant and product sides, upholding the Law of Conservation of Mass, which states that mass is neither created nor destroyed in a chemical reaction."
+            },
+            {
+                question: "What does the symbol '↓' indicate in a chemical equation?",
+                options: ["Evolution of a gas", "Formation of a precipitate", "Heat is supplied", "A reversible reaction"],
+                answer: "Formation of a precipitate",
+                explanation: "A downward arrow (↓) after a product's formula signifies that the substance is an insoluble solid, or a precipitate, that settles out of the solution."
+            },
+             {
+                question: "Which element's symbol is derived from the Latin word 'Aurum'?",
+                options: ["Silver", "Gold", "Argon", "Aluminum"],
+                answer: "Gold",
+                explanation: "The symbol for Gold is 'Au', which comes from its Latin name 'Aurum'."
+            },
+            {
+                question: "What is the chemical formula for Sulphuric acid?",
+                options: ["H₂SO₃", "HCl", "HNO₃", "H₂SO₄"],
+                answer: "H₂SO₄",
+                explanation: "Sulphuric acid is a strong acid with the chemical formula H₂SO₄, consisting of two hydrogen atoms, one sulfur atom, and four oxygen atoms."
+            },
+            {
+                question: "The combining capacity of an element is known as its...",
+                options: ["Atomic number", "Mass number", "Valency", "Isotope"],
+                answer: "Valency",
+                explanation: "Valency describes how many electrons an atom needs to gain, lose, or share to achieve a stable electron configuration, which determines its combining power with other atoms."
+            },
+            {
+                question: "In the compound Fe₂O₃, what is the valency of Iron (Fe)?",
+                options: ["1", "2", "3", "4"],
+                answer: "3",
+                explanation: "This compound is Ferric Oxide. Since Oxygen has a valency of -2, and there are 3 oxygen atoms (total charge -6), the two iron atoms must have a total charge of +6. Therefore, each iron atom has a valency of +3."
+            },
+            {
+                question: "What are the substances that take part in a chemical reaction called?",
+                options: ["Products", "Catalysts", "Reactants", "Radicals"],
+                answer: "Reactants",
+                explanation: "Reactants are the starting materials in a chemical reaction, written on the left-hand side of a chemical equation. They undergo a change to form products."
+            },
+
+            // Chemistry: Elements, Compounds, and Mixtures
+            {
+                question: "Which of the following is a characteristic of a compound?",
+                options: ["Components can be in any proportion", "It is always heterogeneous", "Properties are different from its constituents", "Can be separated by physical methods"],
+                answer: "Properties are different from its constituents",
+                explanation: "A key feature of a compound is that its chemical and physical properties are unique and different from those of its constituent elements. For example, water (H₂O), a liquid, is formed from hydrogen and oxygen, which are gases."
+            },
+            {
+                question: "Which method is used to separate iron filings from a mixture of iron and sulphur?",
+                options: ["Sublimation", "Filtration", "Magnetic separation", "Evaporation"],
+                answer: "Magnetic separation",
+                explanation: "Iron is a magnetic material, while sulphur is not. A magnet can be used to attract and remove the iron filings, leaving the sulphur behind."
+            },
+            {
+                question: "Which of the following is a homogeneous mixture?",
+                options: ["Sand and water", "Oil and water", "Brass (Copper and Zinc)", "Soil"],
+                answer: "Brass (Copper and Zinc)",
+                explanation: "A homogeneous mixture has a uniform composition throughout. Brass is an alloy where copper and zinc are evenly mixed, so you cannot see the individual components."
+            },
+            {
+                question: "The process of separating a solid that sublimes from one that does not is called...",
+                options: ["Distillation", "Sublimation", "Chromatography", "Filtration"],
+                answer: "Sublimation",
+                explanation: "Sublimation is the process where a substance transitions directly from a solid to a gas. This property can be used to separate a sublimable solid (like ammonium chloride or iodine) from a non-sublimable one (like sand or salt)."
+            },
+            {
+                question: "Which of the following is a metalloid?",
+                options: ["Gold", "Sulphur", "Arsenic", "Helium"],
+                answer: "Arsenic",
+                explanation: "Metalloids are elements that have properties intermediate between those of metals and non-metals. Arsenic, for example, is a semiconductor."
+            },
+            {
+                question: "Milk is an example of which type of mixture?",
+                options: ["True Solution", "Suspension", "Colloidal Solution", "Homogeneous Mixture"],
+                answer: "Colloidal Solution",
+                explanation: "Milk is a colloid where tiny globules of fat and protein are dispersed in water. The particles are larger than in a true solution but small enough that they don't settle out like in a suspension."
+            },
+            {
+                question: "Which of the following is a property of metals?",
+                options: ["Poor conductor of electricity", "Brittle", "Ductile (can be drawn into wires)", "Low melting point"],
+                answer: "Ductile (can be drawn into wires)",
+                explanation: "Ductility is a characteristic property of metals, allowing them to be stretched into thin wires without breaking. Copper is a common example used in electrical wiring."
+            },
+            {
+                question: "What method is used to separate two miscible liquids with different boiling points?",
+                options: ["Separating funnel", "Fractional distillation", "Evaporation", "Filtration"],
+                answer: "Fractional distillation",
+                explanation: "Fractional distillation is used to separate a mixture of liquids with different boiling points. The liquid with the lower boiling point vaporizes first, is condensed, and then collected separately."
+            },
+            {
+                question: "Which of these is a noble gas?",
+                options: ["Oxygen", "Nitrogen", "Hydrogen", "Argon"],
+                answer: "Argon",
+                explanation: "Noble gases (like Helium, Neon, Argon) are chemically inert, meaning they are very unreactive. They are found in Group 18 of the periodic table."
+            },
+            {
+                question: "When iron and sulphur are heated together, they form a...",
+                options: ["Mixture", "Compound", "Element", "Solution"],
+                answer: "Compound",
+                explanation: "Heating iron and sulphur causes a chemical reaction, forming a new substance, iron(II) sulphide (FeS). This is a compound with properties different from both iron and sulphur."
+            },
+            
+            // Physics: Energy
+            {
+                question: "What is the S.I. unit of work?",
+                options: ["Watt", "Newton", "Joule", "Pascal"],
+                answer: "Joule",
+                explanation: "The S.I. unit of work and energy is the Joule (J). One Joule of work is done when a force of one Newton moves an object by one meter."
+            },
+            {
+                question: "A body possesses which type of energy due to its motion?",
+                options: ["Potential Energy", "Kinetic Energy", "Chemical Energy", "Nuclear Energy"],
+                answer: "Kinetic Energy",
+                explanation: "Kinetic energy is the energy of motion. Any object that is moving has kinetic energy. The formula is K.E. = ½mv², where m is mass and v is velocity."
+            },
+            {
+                question: "A stone held at a height has which form of energy stored in it?",
+                options: ["Kinetic Energy", "Gravitational Potential Energy", "Elastic Potential Energy", "Heat Energy"],
+                answer: "Gravitational Potential Energy",
+                explanation: "When an object is lifted against gravity, work is done on it, and this work is stored as gravitational potential energy. The formula is P.E. = mgh, where m is mass, g is acceleration due to gravity, and h is height."
+            },
+            {
+                question: "What is the rate of doing work called?",
+                options: ["Energy", "Force", "Power", "Momentum"],
+                answer: "Power",
+                explanation: "Power is the measure of how quickly work is done or energy is transferred. Its S.I. unit is the Watt (W), which is one Joule per second."
+            },
+            {
+                question: "In a swinging pendulum, at the highest point of its swing, the energy is...",
+                options: ["entirely kinetic.", "entirely potential.", "half kinetic and half potential.", "zero."],
+                answer: "entirely potential.",
+                explanation: "At the highest point (extreme position) of its swing, the pendulum bob momentarily stops. Its velocity is zero, so its kinetic energy is zero. All its mechanical energy is in the form of gravitational potential energy."
+            },
+            {
+                question: "If the speed of a car is doubled, its kinetic energy becomes...",
+                options: ["half.", "double.", "four times.", "unchanged."],
+                answer: "four times.",
+                explanation: "Kinetic energy is proportional to the square of the speed (K.E. = ½mv²). If you double the speed (v becomes 2v), the new K.E. will be ½m(2v)² = ½m(4v²) = 4(½mv²), which is four times the original."
+            },
+            {
+                question: "Which device converts mechanical energy into electrical energy?",
+                options: ["Electric Motor", "Electric Generator (Dynamo)", "Loudspeaker", "Electric Bulb"],
+                answer: "Electric Generator (Dynamo)",
+                explanation: "A generator works on the principle of electromagnetic induction, using mechanical rotation (like turning a turbine) to generate an electric current."
+            },
+            {
+                question: "When you stretch a rubber band, what kind of energy is stored in it?",
+                options: ["Gravitational Potential Energy", "Kinetic Energy", "Elastic Potential Energy", "Chemical Energy"],
+                answer: "Elastic Potential Energy",
+                explanation: "Elastic potential energy is stored in objects that are stretched or compressed, like a rubber band or a spring. This energy is released when the object returns to its original shape."
+            },
+            {
+                question: "In which of these situations is NO work being done, in the physics sense?",
+                options: ["Pushing a cart up a ramp", "Lifting a book from the floor", "Pushing against a wall that does not move", "Cycling on a level road"],
+                answer: "Pushing against a wall that does not move",
+                explanation: "In physics, work is done only when a force causes a displacement (movement). If you push on a wall and it doesn't move (displacement is zero), no work is done, even though you are exerting a force and getting tired."
+            },
+            {
+                question: "1 Horse Power (H.P.) is approximately equal to...",
+                options: ["100 W", "1000 W", "746 W", "500 W"],
+                answer: "746 W",
+                explanation: "Horsepower is an older unit of power. 1 H.P. is equivalent to 746 Watts in the S.I. system."
+            },
+
+            // Physics: Sound and Noise
+            {
+                question: "Sound is a form of energy that travels as...",
+                options: ["Light waves", "Vibrations", "Electrical signals", "Heat"],
+                answer: "Vibrations",
+                explanation: "Sound is produced by vibrating objects and travels through a medium (like air, water, or solids) as a wave of vibrations."
+            },
+            {
+                question: "Loud and unpleasant sounds are generally referred to as...",
+                options: ["Music", "Noise", "Frequency", "Amplitude"],
+                answer: "Noise",
+                explanation: "Noise is defined as any unwanted or disturbing sound that interferes with normal activities or is unpleasant to hear."
+            },
+            {
+                question: "Which of the following is a major cause of noise pollution in cities?",
+                options: ["Chirping of birds", "Rustling of leaves", "Vehicle traffic", "Whispering"],
+                answer: "Vehicle traffic",
+                explanation: "The constant honking of horns, engine sounds, and tire noise from cars, buses, and trucks is a primary source of noise pollution in urban areas."
+            },
+            {
+                question: "The sound of a lion's roar is a...",
+                options: ["High-pitched sound", "Low-pitched sound", "Soft sound", "Pleasant sound"],
+                answer: "Low-pitched sound",
+                explanation: "A lion's roar has a low frequency, which corresponds to a low pitch. However, it has a very high amplitude, which makes it very loud."
+            },
+            {
+                question: "What is the purpose of a siren on an ambulance?",
+                options: ["To play music", "To act as a warning signal", "To measure speed", "To cool the engine"],
+                answer: "To act as a warning signal",
+                explanation: "The loud, distinct sound of a siren serves as an urgent warning to alert other drivers and pedestrians to clear the way for an emergency vehicle."
+            },
+            {
+                question: "Which of these can help reduce noise pollution?",
+                options: ["Playing loud music", "Using more vehicle horns", "Planting trees", "Setting up factories in residential areas"],
+                answer: "Planting trees",
+                explanation: "Trees and shrubs act as natural sound barriers. Their leaves, branches, and trunks absorb and deflect sound waves, helping to reduce noise levels."
+            },
+            {
+                question: "The sound produced by a flute is generally considered...",
+                options: ["Noise", "Unpleasant", "Pleasant", "A warning sound"],
+                answer: "Pleasant",
+                explanation: "The sound from a flute is musical and typically has a regular, organized pattern of vibrations, which our ears perceive as pleasant."
+            },
+            {
+                question: "Excessive exposure to loud noise can cause...",
+                options: ["Improved hearing", "Hypertension and stress", "Better sleep", "Increased concentration"],
+                answer: "Hypertension and stress",
+                explanation: "Noise pollution is a health hazard that can lead to various problems, including high blood pressure (hypertension), stress, sleep disturbances, and even permanent hearing loss."
+            },
+            {
+                question: "The sound an elephant makes is called a...",
+                options: ["Roar", "Neigh", "Trumpet", "Moo"],
+                answer: "Trumpet",
+                explanation: "Elephants produce a loud, high-pitched sound through their trunks, which is known as a trumpet."
+            },
+            {
+                question: "The branch of science that deals with the study of sound is known as...",
+                options: ["Optics", "Acoustics", "Thermodynamics", "Mechanics"],
+                answer: "Acoustics",
+                explanation: "Acoustics is the scientific study of sound, including its production, transmission, and effects."
+            },
+            
+            // Biology: Food Production and its Management
+            {
+                question: "The process of raising crops in a field for food and other useful products is called:",
+                options: ["Horticulture", "Agriculture", "Apiculture", "Sericulture"],
+                answer: "Agriculture",
+                explanation: "Agriculture is the science and art of cultivating plants and livestock. The term comes from the Latin words 'Ager' (field) and 'Cultura' (cultivation)."
+            },
+            {
+                question: "Which of the following is a Rabi crop, typically grown in winter?",
+                options: ["Rice", "Maize", "Wheat", "Cotton"],
+                answer: "Wheat",
+                explanation: "Rabi crops are sown in winter (October-December) and harvested in spring (March-April). Wheat, barley, and peas are common examples."
+            },
+            {
+                question: "The branch of agriculture that deals with the production of vegetables, fruits, and ornamental plants is:",
+                options: ["Agronomy", "Pisciculture", "Horticulture", "Animal Husbandry"],
+                answer: "Horticulture",
+                explanation: "Horticulture focuses on garden crops. The term is derived from the Latin words 'Hortus' (garden) and 'Cultura' (cultivation)."
+            },
+            {
+                question: "The 'Green Revolution' in India is primarily associated with a massive increase in the production of:",
+                options: ["Milk", "Fish", "Wheat and Rice", "Fruits"],
+                answer: "Wheat and Rice",
+                explanation: "Led by Dr. M. S. Swaminathan in India, the Green Revolution involved developing high-yielding varieties (HYVs) of wheat and rice to increase food grain production and combat famine."
+            },
+            {
+                question: "The branch of agricultural science that deals with the feeding, shelter, health, and breeding of livestock is called:",
+                options: ["Poultry Farming", "Pisciculture", "Apiculture", "Animal Husbandry"],
+                answer: "Animal Husbandry",
+                explanation: "Animal husbandry is the management and care of farm animals by humans for profit. It includes rearing animals for milk, meat, eggs, wool, etc."
+            },
+            {
+                question: "Which of these is an 'exotic' (foreign) breed of cow?",
+                options: ["Sahiwal", "Gir", "Red Sindhi", "Jersey"],
+                answer: "Jersey",
+                explanation: "Exotic breeds are those originating from other countries. Jersey and Holstein-Friesian are examples of high milk-yielding exotic breeds of cattle."
+            },
+            {
+                question: "The rearing of honeybees for honey and beeswax is known as:",
+                options: ["Sericulture", "Apiculture", "Pisciculture", "Aquaculture"],
+                answer: "Apiculture",
+                explanation: "Apiculture, or beekeeping, is the maintenance of bee colonies, commonly in man-made hives, to collect honey and other bee products."
+            },
+            {
+                question: "Which microorganism is essential for making curd from milk?",
+                options: ["Yeast", "Rhizopus (Bread mould)", "Lactobacillus bacteria", "Amoeba"],
+                answer: "Lactobacillus bacteria",
+                explanation: "Lactobacillus bacteria carry out fermentation, converting the lactose (milk sugar) into lactic acid. This acid causes the milk proteins to coagulate and form curd."
+            },
+            {
+                question: "The rearing of silkworms for the production of silk is called:",
+                options: ["Sericulture", "Apiculture", "Horticulture", "Piggery"],
+                answer: "Sericulture",
+                explanation: "Sericulture is the process of cultivating silkworms and harvesting the silk they produce in their cocoons."
+            },
+            {
+                question: "Organic farming avoids the use of:",
+                options: ["Organic manure", "Bio-agents", "Synthetic pesticides and fertilizers", "Crop rotation"],
+                answer: "Synthetic pesticides and fertilizers",
+                explanation: "The core principle of organic farming is to cultivate land and raise crops in a way that relies on natural inputs like manure and compost, and avoids synthetic chemical inputs."
+            },
+
+            // Biology: Ecosystems
+            {
+                question: "In an ecosystem, green plants are known as:",
+                options: ["Consumers", "Producers", "Decomposers", "Scavengers"],
+                answer: "Producers",
+                explanation: "Green plants are called producers or autotrophs because they produce their own food through photosynthesis, using sunlight, water, and carbon dioxide. They form the base of most food chains."
+            },
+            {
+                question: "Which of the following is an abiotic (non-living) component of an ecosystem?",
+                options: ["Bacteria", "Plants", "Sunlight", "Animals"],
+                answer: "Sunlight",
+                explanation: "Abiotic components are the non-living chemical and physical parts of the environment that affect living organisms. Examples include sunlight, water, soil, and temperature."
+            },
+            {
+                question: "A series of organisms linked by the process of eating and being eaten is called a:",
+                options: ["Food web", "Food chain", "Trophic level", "Pyramid of numbers"],
+                answer: "Food chain",
+                explanation: "A food chain shows how energy is transferred from one living organism to another. For example: Grass → Deer → Lion."
+            },
+            {
+                question: "An animal that eats both plants and other animals is called a(n):",
+                options: ["Herbivore", "Carnivore", "Omnivore", "Producer"],
+                answer: "Omnivore",
+                explanation: "Omnivores have a diet that includes both plant and animal matter. Humans, bears, and crows are examples of omnivores."
+            },
+            {
+                question: "In the food chain: Grass → Rabbit → Snake → Eagle, which organism is the secondary consumer?",
+                options: ["Grass", "Rabbit", "Snake", "Eagle"],
+                answer: "Snake",
+                explanation: "The rabbit is the primary consumer (eats the producer). The snake eats the primary consumer, making it the secondary consumer."
+            },
+            {
+                question: "What is the primary source of energy for almost all ecosystems on Earth?",
+                options: ["Wind", "Water", "The Sun", "Geothermal heat"],
+                answer: "The Sun",
+                explanation: "Sunlight is the ultimate source of energy. Producers (plants) capture this solar energy through photosynthesis, and it is then transferred through the food chain to all other organisms."
+            },
+            {
+                question: "Organisms like fungi and bacteria that break down dead organic matter are called:",
+                options: ["Producers", "Primary consumers", "Scavengers", "Decomposers"],
+                answer: "Decomposers",
+                explanation: "Decomposers play a crucial role in recycling nutrients. They break down dead plants and animals, returning essential elements to the soil for producers to use."
+            },
+            {
+                question: "A network of interconnected food chains in an ecosystem is known as a:",
+                options: ["Food pyramid", "Trophic level", "Food web", "Energy flow"],
+                answer: "Food web",
+                explanation: "A food web is a more realistic representation of feeding relationships in an ecosystem, as most organisms eat more than one type of food and are eaten by more than one type of predator."
+            },
+            {
+                question: "A relationship between two organisms where both benefit is called:",
+                options: ["Parasitism", "Predation", "Symbiosis (Mutualism)", "Competition"],
+                answer: "Symbiosis (Mutualism)",
+                explanation: "Symbiosis is a close, long-term interaction between two different biological species. In mutualism, both organisms benefit, like the nitrogen-fixing bacteria in the roots of leguminous plants."
+            },
+            {
+                question: "Which of the following is a man-made or artificial ecosystem?",
+                options: ["Forest", "Pond", "Desert", "Aquarium"],
+                answer: "Aquarium",
+                explanation: "An artificial ecosystem is created and maintained by humans. An aquarium, crop field, or garden are examples, whereas forests and deserts are natural ecosystems."
+            },
+
+            // Biology: Reproduction in Plants
+            {
+                question: "The production of offspring from a single parent without the fusion of gametes is called:",
+                options: ["Sexual reproduction", "Asexual reproduction", "Fertilization", "Pollination"],
+                answer: "Asexual reproduction",
+                explanation: "Asexual reproduction involves only one parent and produces offspring that are genetically identical to the parent. Examples include budding and vegetative propagation."
+            },
+            {
+                question: "In flowering plants, the male reproductive part is the:",
+                options: ["Pistil", "Petal", "Sepal", "Stamen"],
+                answer: "Stamen",
+                explanation: "The stamen is the male organ of a flower, consisting of the anther (which produces pollen) and the filament (the stalk)."
+            },
+            {
+                question: "The transfer of pollen from the anther to the stigma is called:",
+                options: ["Fertilization", "Germination", "Pollination", "Vegetative propagation"],
+                answer: "Pollination",
+                explanation: "Pollination is a crucial step in sexual reproduction in plants. It can be carried out by wind, water, insects, or other animals."
+            },
+            {
+                question: "After fertilization in a flower, the ovary develops into a:",
+                options: ["Seed", "Fruit", "Leaf", "Root"],
+                answer: "Fruit",
+                explanation: "Following fertilization, the ovary swells and ripens to become the fruit, which serves to protect the seeds and aid in their dispersal."
+            },
+            {
+                question: "Which method of vegetative propagation is used for growing rose plants?",
+                options: ["Layering", "Grafting", "Cutting", "Budding"],
+                answer: "Cutting",
+                explanation: "Rose plants are commonly propagated by taking a stem cutting, a piece of the stem with a few buds, and planting it in moist soil where it develops roots and grows into a new plant."
+            },
+            {
+                question: "The fusion of male and female gametes in a plant is known as:",
+                options: ["Pollination", "Germination", "Fertilization", "Dispersal"],
+                answer: "Fertilization",
+                explanation: "Fertilization is the process where the male gamete from the pollen grain fuses with the female gamete (egg cell) inside the ovule, leading to the formation of a zygote."
+            },
+            {
+                question: "Potatoes are grown from their underground stems called:",
+                options: ["Rhizomes", "Bulbs", "Tubers", "Corms"],
+                answer: "Tubers",
+                explanation: "A potato is a modified underground stem called a tuber. The 'eyes' on a potato are actually buds, each of which can sprout and grow into a new potato plant."
+            },
+            {
+                question: "Which part of the flower contains the ovules?",
+                options: ["Stigma", "Anther", "Petal", "Ovary"],
+                answer: "Ovary",
+                explanation: "The ovary is the swollen base of the pistil (the female part of the flower) and it contains one or more ovules, which develop into seeds after fertilization."
+            },
+            {
+                question: "In which type of reproduction are spores formed?",
+                options: ["Budding", "Fragmentation", "Spore formation", "Binary fission"],
+                answer: "Spore formation",
+                explanation: "Spore formation is a common method of asexual reproduction in non-flowering plants like fungi (e.g., bread mould) and ferns. Spores are tiny reproductive cells that can grow into new individuals."
+            },
+            {
+                question: "The process by which a seed develops into a seedling is called:",
+                options: ["Pollination", "Fertilization", "Germination", "Transpiration"],
+                answer: "Germination",
+                explanation: "Germination is the sprouting of a seed, spore, or other reproductive body, usually after a period of dormancy. It requires suitable conditions like water, oxygen, and temperature."
+            },
+
+            // Biology: Transport of Food and Minerals in Plants
+            {
+                question: "Which plant tissue is responsible for transporting water and minerals from the roots to the leaves?",
+                options: ["Phloem", "Xylem", "Parenchyma", "Epidermis"],
+                answer: "Xylem",
+                explanation: "Xylem is the vascular tissue in plants that conducts water and dissolved nutrients upward from the root and also helps to form the woody element in the stem."
+            },
+            {
+                question: "The transport of food (sugars) from the leaves to other parts of the plant is called:",
+                options: ["Transpiration", "Translocation", "Osmosis", "Diffusion"],
+                answer: "Translocation",
+                explanation: "Translocation is the movement of materials, primarily sugars produced during photosynthesis, from leaves to other tissues throughout the plant. This process occurs in the phloem."
+            },
+            {
+                question: "Water is absorbed from the soil by the root hairs through a process called:",
+                options: ["Diffusion", "Active Transport", "Osmosis", "Transpiration"],
+                answer: "Osmosis",
+                explanation: "Osmosis is the movement of water molecules across a semi-permeable membrane from a region of higher water concentration (the soil) to a region of lower water concentration (the root hair cells)."
+            },
+            {
+                question: "The loss of water in the form of water vapor from the leaves of a plant is known as:",
+                options: ["Guttation", "Respiration", "Photosynthesis", "Transpiration"],
+                answer: "Transpiration",
+                explanation: "Transpiration is essentially evaporation of water from plant leaves. This process creates a 'pull' (transpiration pull) that helps draw water up from the roots through the xylem."
+            },
+            {
+                question: "Which of the following is a macronutrient required by plants in large quantities?",
+                options: ["Iron", "Zinc", "Nitrogen", "Copper"],
+                answer: "Nitrogen",
+                explanation: "Macronutrients are essential elements required by plants in relatively large amounts. Nitrogen (N), Phosphorus (P), and Potassium (K) are the primary macronutrients."
+            },
+            {
+                question: "The upward movement of water and minerals in the xylem is called:",
+                options: ["Descent of sap", "Ascent of sap", "Translocation", "Root pressure"],
+                answer: "Ascent of sap",
+                explanation: "The ascent of sap refers to the upward movement of water and dissolved minerals from the roots to the top of the plant through the xylem tissue."
+            },
+            {
+                question: "Which cells in the phloem are primarily responsible for transporting food?",
+                options: ["Companion cells", "Sieve tubes", "Phloem fibers", "Phloem parenchyma"],
+                answer: "Sieve tubes",
+                explanation: "Sieve tubes are elongated cells connected end-to-end to form a continuous tube, which serves as the main conduit for transporting sugars throughout the plant."
+            },
+            {
+                question: "The movement of mineral ions from a region of lower concentration (in soil) to higher concentration (in roots) using energy is called:",
+                options: ["Osmosis", "Diffusion", "Active transport", "Passive transport"],
+                answer: "Active transport",
+                explanation: "Active transport requires the cell to expend energy (in the form of ATP) to move substances against their concentration gradient, which is essential for accumulating necessary minerals in the roots."
+            },
+            {
+                question: "Drooping of leaves and stems due to excessive loss of water is called:",
+                options: ["Wilting", "Growing", "Blooming", "Germinating"],
+                answer: "Wilting",
+                explanation: "Wilting occurs when the rate of transpiration exceeds the rate of water absorption, causing the plant cells to lose turgor pressure and the plant to droop."
+            },
+            {
+                question: "Tiny pores on the surface of leaves through which transpiration mainly occurs are called:",
+                options: ["Lenticels", "Stomata", "Cuticle", "Veins"],
+                answer: "Stomata",
+                explanation: "Stomata (singular: stoma) are small openings, typically on the underside of leaves, that are surrounded by guard cells. They regulate gas exchange and water vapor release."
+            },
+
+            // Biology: Reproduction in Humans
+            {
+                question: "In humans, the male gametes are called:",
+                options: ["Ova", "Zygotes", "Sperms", "Embryos"],
+                answer: "Sperms",
+                explanation: "Sperms are the male reproductive cells, produced in the testes. They are motile and designed to fertilize the female gamete, the ovum."
+            },
+            {
+                question: "Where does fertilization typically occur in the female reproductive system?",
+                options: ["Ovary", "Uterus", "Vagina", "Fallopian tube (Oviduct)"],
+                answer: "Fallopian tube (Oviduct)",
+                explanation: "After ovulation, the egg travels into the fallopian tube. If sperm are present, fertilization usually takes place in this tube, before the resulting zygote travels to the uterus."
+            },
+            {
+                question: "The release of a mature egg from an ovary is called:",
+                options: ["Menstruation", "Fertilization", "Ovulation", "Gestation"],
+                answer: "Ovulation",
+                explanation: "Ovulation is the part of the female menstrual cycle where a mature ovarian follicle ruptures and releases an ovum (egg)."
+            },
+            {
+                question: "The structure that connects the developing foetus to the uterus and provides nutrients is the:",
+                options: ["Amniotic sac", "Umbilical cord", "Placenta", "Cervix"],
+                answer: "Placenta",
+                explanation: "The placenta is a temporary organ that develops in the uterus during pregnancy. It facilitates the transfer of oxygen and nutrients from the mother to the foetus and waste products from the foetus to the mother."
+            },
+            {
+                question: "The male reproductive organs that produce sperms are the:",
+                options: ["Penis", "Scrotum", "Testes", "Urethra"],
+                answer: "Testes",
+                explanation: "The testes (singular: testis) are the primary male reproductive organs (gonads) responsible for producing sperm and the male sex hormone, testosterone."
+            },
+            {
+                question: "The fusion of a sperm and an ovum results in the formation of a:",
+                options: ["Foetus", "Embryo", "Zygote", "Gamete"],
+                answer: "Zygote",
+                explanation: "A zygote is the first cell of a new individual, formed when the male and female gametes fuse during fertilization. It contains the complete set of genetic material from both parents."
+            },
+            {
+                question: "The monthly discharge of blood and uterine tissues from the vagina in females is known as:",
+                options: ["Ovulation", "Menstruation", "Gestation", "Implantation"],
+                answer: "Menstruation",
+                explanation: "If fertilization does not occur, the thickened lining of the uterus is shed, resulting in menstruation. This marks the beginning of a new menstrual cycle."
+            },
+            {
+                question: "The time period between fertilization and birth is called:",
+                options: ["Childhood", "Puberty", "Pregnancy (Gestation)", "Menopause"],
+                answer: "Pregnancy (Gestation)",
+                explanation: "Gestation is the period of development during the carrying of an embryo or foetus inside a female. In humans, this period is about 9 months."
+            },
+            {
+                question: "Which of these is a female sex hormone produced by the ovaries?",
+                options: ["Testosterone", "Insulin", "Adrenaline", "Oestrogen"],
+                answer: "Oestrogen",
+                explanation: "Oestrogen is the primary female sex hormone responsible for the development and regulation of the female reproductive system and secondary sexual characteristics."
+            },
+            {
+                question: "The developing organism from the third month of pregnancy until birth is called a(n):",
+                options: ["Zygote", "Embryo", "Foetus", "Infant"],
+                answer: "Foetus",
+                explanation: "After the embryonic stage (up to the end of the second month), the developing human is referred to as a foetus. During the foetal stage, organs and body systems continue to grow and mature."
+            },
+            // Adding more questions to reach 150
+            // Chemistry
+            {
+                question: "Which of the following represents a balanced chemical equation?",
+                options: ["H₂ + O₂ → H₂O", "2H₂ + O₂ → 2H₂O", "H₂ + O → H₂O", "2H₂ + 2O₂ → 2H₂O"],
+                answer: "2H₂ + O₂ → 2H₂O",
+                explanation: "This equation is balanced because it has 4 hydrogen atoms and 2 oxygen atoms on both the reactant and product sides."
+            },
+            {
+                question: "The process of separating sand from water can be done by:",
+                options: ["Evaporation and Condensation", "Sublimation", "Sedimentation and Decantation", "Magnetic Separation"],
+                answer: "Sedimentation and Decantation",
+                explanation: "Sand is insoluble and denser than water. It will settle at the bottom (sedimentation), allowing the clear water to be poured off (decantation)."
+            },
+            {
+                question: "What is the chemical formula for common salt?",
+                options: ["HCl", "NaCl", "KCl", "NaOH"],
+                answer: "NaCl",
+                explanation: "Common table salt is Sodium Chloride, with the chemical formula NaCl."
+            },
+            {
+                question: "Which non-metal is a liquid at room temperature?",
+                options: ["Chlorine", "Sulphur", "Bromine", "Iodine"],
+                answer: "Bromine",
+                explanation: "Bromine (Br) is one of only two elements (the other being mercury, a metal) that is liquid at standard room temperature and pressure."
+            },
+            {
+                question: "An alloy is an example of a:",
+                options: ["Solid-solid homogeneous mixture", "Solid-solid heterogeneous mixture", "Compound", "Element"],
+                answer: "Solid-solid homogeneous mixture",
+                explanation: "An alloy, like steel or brass, is a uniform mixture of two or more metals, or a metal and a non-metal."
+            },
+            // Physics
+            {
+                question: "A dynamo is used to convert:",
+                options: ["Mechanical energy to electrical energy", "Electrical energy to mechanical energy", "Electrical energy to sound energy", "Chemical energy to electrical energy"],
+                answer: "Mechanical energy to electrical energy",
+                explanation: "A dynamo, or generator, works by rotating a coil in a magnetic field, which induces an electric current, thus converting mechanical work into electrical energy."
+            },
+            {
+                question: "When you rub your hands together, mechanical energy is converted into:",
+                options: ["Light energy", "Sound energy", "Heat energy", "Electrical energy"],
+                answer: "Heat energy",
+                explanation: "The friction between your hands converts the kinetic energy of motion (mechanical energy) into thermal energy (heat)."
+            },
+            {
+                question: "Which of these requires a medium (solid, liquid, or gas) to travel?",
+                options: ["Light", "Sound", "X-rays", "Radio waves"],
+                answer: "Sound",
+                explanation: "Sound is a mechanical wave, which means it needs to travel through a medium by causing vibrations. It cannot travel through a vacuum."
+            },
+            {
+                question: "The energy derived from the sun is called:",
+                options: ["Geothermal energy", "Nuclear energy", "Solar energy", "Hydroelectric energy"],
+                answer: "Solar energy",
+                explanation: "Solar energy is radiant light and heat from the Sun that is harnessed using a range of technologies such as solar panels."
+            },
+            {
+                question: "A compressed spring possesses:",
+                options: ["Kinetic energy", "Elastic potential energy", "Gravitational potential energy", "Chemical energy"],
+                answer: "Elastic potential energy",
+                explanation: "Work done to compress the spring is stored as elastic potential energy, which is released when the spring expands back to its original shape."
+            },
+            // Biology
+            {
+                question: "The process by which plants make their own food is called:",
+                options: ["Respiration", "Transpiration", "Photosynthesis", "Germination"],
+                answer: "Photosynthesis",
+                explanation: "Photosynthesis is the process used by plants, algae, and certain bacteria to convert light energy into chemical energy, through a process that converts carbon dioxide and water into sugars (food)."
+            },
+            {
+                question: "Which part of the plant is known as the 'food factory'?",
+                options: ["Root", "Stem", "Leaf", "Flower"],
+                answer: "Leaf",
+                explanation: "Leaves are the primary sites of photosynthesis in most plants because they contain chlorophyll, the pigment that captures light energy."
+            },
+            {
+                question: "The breeding and management of fishes on a large scale is called:",
+                options: ["Apiculture", "Sericulture", "Pisciculture", "Horticulture"],
+                answer: "Pisciculture",
+                explanation: "Pisciculture, or fish farming, involves raising fish commercially in tanks or enclosures such as fish ponds."
+            },
+            {
+                question: "Which of these is a primary consumer in a grassland ecosystem?",
+                options: ["Lion", "Grasshopper", "Snake", "Hawk"],
+                answer: "Grasshopper",
+                explanation: "Primary consumers are herbivores that feed on producers (plants). In a grassland, grasshoppers eat grass."
+            },
+            {
+                question: "The process of a sperm cell joining with an egg cell is:",
+                options: ["Pollination", "Fertilization", "Ovulation", "Gestation"],
+                answer: "Fertilization",
+                explanation: "Fertilization is the fusion of gametes to initiate the development of a new individual organism or offspring."
+            },
+            // More Chemistry
+            {
+                question: "What is the chemical formula for water?",
+                options: ["CO₂", "O₂", "H₂O", "H₂O₂"],
+                answer: "H₂O",
+                explanation: "Water is a compound made of two hydrogen atoms and one oxygen atom."
+            },
+            {
+                question: "Which gas is most abundant in the Earth's atmosphere?",
+                options: ["Oxygen", "Carbon Dioxide", "Argon", "Nitrogen"],
+                answer: "Nitrogen",
+                explanation: "Nitrogen makes up about 78% of the air we breathe."
+            },
+            {
+                question: "The process of a liquid turning into a gas is called:",
+                options: ["Melting", "Freezing", "Evaporation", "Condensation"],
+                answer: "Evaporation",
+                explanation: "Evaporation is the phase transition from the liquid phase to the gas phase."
+            },
+            {
+                question: "What does pH measure?",
+                options: ["Pressure", "Temperature", "Acidity or Alkalinity", "Density"],
+                answer: "Acidity or Alkalinity",
+                explanation: "pH is a scale used to specify the acidity or basicity of an aqueous solution. A pH less than 7 is acidic, while a pH greater than 7 is basic (alkaline)."
+            },
+            {
+                question: "Which of these is a physical change?",
+                options: ["Burning wood", "Rusting of iron", "Melting ice", "Digesting food"],
+                answer: "Melting ice",
+                explanation: "A physical change, like melting ice, alters the form of a substance but not its chemical composition. The water can be frozen back into ice."
+            },
+            // More Physics
+            {
+                question: "What type of energy is stored in a battery?",
+                options: ["Kinetic", "Potential", "Chemical", "Mechanical"],
+                answer: "Chemical",
+                explanation: "Batteries store chemical energy, which is converted into electrical energy through a chemical reaction when the battery is used."
+            },
+            {
+                question: "The force that pulls objects towards the center of the Earth is called:",
+                options: ["Friction", "Magnetism", "Gravity", "Tension"],
+                answer: "Gravity",
+                explanation: "Gravity is the universal force of attraction acting between all matter."
+            },
+            {
+                question: "The flow of electrons through a conductor is called:",
+                options: ["Voltage", "Resistance", "Current", "Power"],
+                answer: "Current",
+                explanation: "Electric current is the rate of flow of electric charge, carried by moving electrons in a wire."
+            },
+            {
+                question: "A device that converts electrical energy into light and heat energy is a:",
+                options: ["Motor", "Generator", "Light bulb", "Battery"],
+                answer: "Light bulb",
+                explanation: "An incandescent light bulb works by passing electricity through a thin filament, heating it until it glows."
+            },
+            {
+                question: "What is the unit of electrical resistance?",
+                options: ["Volt", "Ampere", "Ohm", "Watt"],
+                answer: "Ohm",
+                explanation: "The Ohm (symbol: Ω) is the SI derived unit of electrical resistance."
+            },
+            // More Biology
+            {
+                question: "Which organ system is responsible for transporting oxygen and nutrients throughout the human body?",
+                options: ["Respiratory System", "Digestive System", "Circulatory System", "Nervous System"],
+                answer: "Circulatory System",
+                explanation: "The circulatory system, which includes the heart, blood, and blood vessels, pumps blood to deliver oxygen and nutrients to cells and remove waste products."
+            },
+            {
+                question: "The 'powerhouse' of the cell is the:",
+                options: ["Nucleus", "Ribosome", "Mitochondrion", "Cell membrane"],
+                answer: "Mitochondrion",
+                explanation: "Mitochondria generate most of the cell's supply of adenosine triphosphate (ATP), used as a source of chemical energy."
+            },
+            {
+                question: "Which of these is a communicable disease?",
+                options: ["Diabetes", "Cancer", "Common Cold", "Heart Disease"],
+                answer: "Common Cold",
+                explanation: "A communicable disease is one that can be transmitted from one person to another, usually caused by viruses or bacteria."
+            },
+            {
+                question: "What is the main function of the roots of a plant?",
+                options: ["To produce food", "To absorb water and minerals", "To produce flowers", "To release oxygen"],
+                answer: "To absorb water and minerals",
+                explanation: "Roots anchor the plant and absorb essential water and nutrients from the soil."
+            },
+            {
+                question: "The process of breathing is part of which organ system?",
+                options: ["Circulatory", "Digestive", "Respiratory", "Excretory"],
+                answer: "Respiratory",
+                explanation: "The respiratory system is responsible for taking in oxygen and expelling carbon dioxide. It includes the lungs, airways, and respiratory muscles."
+            },
+            {
+                question: "The brain and spinal cord are part of the:",
+                options: ["Central Nervous System", "Peripheral Nervous System", "Circulatory System", "Endocrine System"],
+                answer: "Central Nervous System",
+                explanation: "The Central Nervous System (CNS) is the body's main processing center, consisting of the brain and spinal cord."
+            },
+            {
+                question: "Which vitamin is known as the 'sunshine vitamin'?",
+                options: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin K"],
+                answer: "Vitamin D",
+                explanation: "The body produces Vitamin D when skin is exposed to sunlight. It is essential for bone health."
+            },
+            {
+                question: "In a flower, the colorful parts that attract insects are the:",
+                options: ["Sepals", "Petals", "Stamens", "Pistils"],
+                answer: "Petals",
+                explanation: "Petals are often brightly colored to attract pollinators like bees and butterflies."
+            },
+            {
+                question: "The green pigment in plants that captures light energy is:",
+                options: ["Hemoglobin", "Melanin", "Chlorophyll", "Carotene"],
+                answer: "Chlorophyll",
+                explanation: "Chlorophyll, found in the chloroplasts of plant cells, is vital for photosynthesis."
+            },
+            {
+                question: "Which blood type is known as the 'universal donor'?",
+                options: ["A", "B", "AB", "O"],
+                answer: "O",
+                explanation: "People with type O negative blood can donate to any other blood type, making them universal donors."
+            },
+            // Final set to reach 150
+            { question: "What is the chemical symbol for Silver?", options: ["Si", "S", "Ag", "Au"], answer: "Ag", explanation: "The symbol for Silver is Ag, from its Latin name 'Argentum'." },
+            { question: "Brass is an alloy of copper and which other metal?", options: ["Tin", "Zinc", "Iron", "Aluminum"], answer: "Zinc", explanation: "Brass is a homogeneous mixture (alloy) primarily composed of copper and zinc." },
+            { question: "The process of separating cream from milk is called:", options: ["Filtration", "Centrifugation", "Evaporation", "Sublimation"], answer: "Centrifugation", explanation: "Centrifugation uses high-speed rotation to separate components of different densities, like cream (less dense) from milk (more dense)." },
+            { question: "Which of these is a compound?", options: ["Air", "Sugar (Sucrose)", "Steel", "Soil"], answer: "Sugar (Sucrose)", explanation: "Sugar (C₁₂H₂₂O₁₁) is a compound because it's made of carbon, hydrogen, and oxygen atoms chemically bonded in a fixed ratio." },
+            { question: "What is the valency of oxygen?", options: ["1", "2", "3", "4"], answer: "2", explanation: "Oxygen typically forms two covalent bonds or gains two electrons to achieve a stable electron configuration, giving it a valency of 2." },
+            { question: "What does a car engine convert chemical energy from fuel into?", options: ["Electrical energy", "Mechanical energy", "Light energy", "Sound energy"], answer: "Mechanical energy", explanation: "The combustion of fuel in an engine releases chemical energy, which is converted into heat and then into the mechanical energy that moves the car." },
+            { question: "If you lift a 10 N book 2 meters off the floor, how much work have you done?", options: ["5 J", "12 J", "20 J", "0 J"], answer: "20 J", explanation: "Work done is calculated as Force × Distance. So, 10 N × 2 m = 20 Joules." },
+            { question: "The sound from a whistle has a...", options: ["High pitch", "Low pitch", "High amplitude only", "Low amplitude only"], answer: "High pitch", explanation: "A whistle produces sound waves with a high frequency, which our ears perceive as a high pitch." },
+            { question: "Which of these is a renewable source of energy?", options: ["Coal", "Petroleum", "Wind", "Natural Gas"], answer: "Wind", explanation: "Renewable energy sources, like wind, solar, and hydro, are naturally replenished and will not run out." },
+            { question: "What happens to the potential energy of a ball as it falls?", options: ["It increases", "It decreases", "It remains the same", "It becomes zero instantly"], answer: "It decreases", explanation: "As the ball falls, its height (h) decreases, so its gravitational potential energy (mgh) decreases, converting into kinetic energy." },
+            { question: "The practice of growing two or more crops simultaneously on the same piece of land is called:", options: ["Crop rotation", "Mixed cropping", "Organic farming", "Monoculture"], answer: "Mixed cropping", explanation: "Mixed cropping helps in utilizing space and nutrients more efficiently and can reduce the risk of total crop failure." },
+            { question: "Which of these animals is a herbivore?", options: ["Tiger", "Vulture", "Deer", "Bear"], answer: "Deer", explanation: "Herbivores are animals that feed exclusively on plants." },
+            { question: "The process by which a single-celled organism like Amoeba reproduces is:", options: ["Budding", "Binary fission", "Spore formation", "Fragmentation"], answer: "Binary fission", explanation: "In binary fission, a single parent cell divides into two identical daughter cells." },
+            { question: "The sticky tip of the pistil that receives pollen is the:", options: ["Ovary", "Style", "Stigma", "Anther"], answer: "Stigma", explanation: "The stigma is often sticky or feathery to effectively trap pollen grains during pollination." },
+            { question: "The tiny tubes in plant roots that absorb water are called:", options: ["Stomata", "Xylem vessels", "Root hairs", "Phloem tubes"], answer: "Root hairs", explanation: "Root hairs are tiny, hair-like extensions of root epidermal cells that dramatically increase the surface area for water and mineral absorption." },
+            { question: "The human heart is primarily a...", options: ["Filter", "Pump", "Storage organ", "Digestive organ"], answer: "Pump", explanation: "The heart is a muscular pump that continuously circulates blood throughout the body." },
+            { question: "What is the main function of white blood cells?", options: ["Carry oxygen", "Help in blood clotting", "Fight infection", "Carry nutrients"], answer: "Fight infection", explanation: "White blood cells are a key part of the body's immune system, identifying and destroying pathogens like bacteria and viruses." },
+            { question: "Which part of the brain is responsible for balance and coordination?", options: ["Cerebrum", "Cerebellum", "Brainstem", "Medulla"], answer: "Cerebellum", explanation: "The cerebellum, located at the back of the brain, is crucial for coordinating voluntary movements, posture, balance, and speech." },
+            { question: "The male sex hormone is:", options: ["Oestrogen", "Progesterone", "Testosterone", "Insulin"], answer: "Testosterone", explanation: "Testosterone is the primary male sex hormone, responsible for the development of male reproductive tissues and secondary sexual characteristics." },
+            { question: "The baby develops inside which organ in the female body?", options: ["Ovary", "Vagina", "Fallopian tube", "Uterus"], answer: "Uterus", explanation: "The uterus, or womb, is where the fertilized egg implants and develops into an embryo and then a foetus during pregnancy." }
+        ];
+
+        // Quiz state variables
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let shuffledQuestions = [];
+        let askedQuestionIndices = new Set();
+        const totalQuestions = questions.length;
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const scoreScreen = document.getElementById('score-screen');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+        const scoreText = document.getElementById('score-text');
+        
+        const explanationBox = document.getElementById('explanation-box');
+        const explanationTitle = document.getElementById('explanation-title');
+        const explanationText = document.getElementById('explanation-text');
+
+        const finalScoreText = document.getElementById('final-score-text');
+        const scoreFeedbackText = document.getElementById('score-feedback-text');
+
+        // Event Listeners
+        startBtn.addEventListener('click', startQuiz);
+        restartBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (askedQuestionIndices.size < totalQuestions) {
+                loadQuestion();
+            } else {
+                showScore();
+            }
+        });
+
+        // Functions
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            scoreScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            
+            score = 0;
+            currentQuestionIndex = 0;
+            askedQuestionIndices.clear();
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            // Reset UI elements
+            optionsContainer.innerHTML = '';
+            explanationBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            // Find a new, unasked question
+            let nextQuestionIndex;
+            do {
+                nextQuestionIndex = Math.floor(Math.random() * totalQuestions);
+            } while (askedQuestionIndices.has(nextQuestionIndex));
+            
+            askedQuestionIndices.add(nextQuestionIndex);
+            const currentQuestion = questions[nextQuestionIndex];
+
+            // Update UI with new question
+            questionText.textContent = currentQuestion.question;
+            
+            // Create and append option buttons
+            currentQuestion.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-btn', 'w-full', 'p-4', 'text-left', 'rounded-lg', 'border-slate-300', 'bg-slate-50', 'hover:bg-slate-100');
+                button.addEventListener('click', () => selectAnswer(button, currentQuestion.answer));
+                optionsContainer.appendChild(button);
+            });
+
+            // Update progress
+            updateProgress();
+        }
+
+        function selectAnswer(selectedButton, correctAnswer) {
+            const selectedAnswer = selectedButton.textContent;
+            
+            // Disable all buttons after an answer is selected
+            Array.from(optionsContainer.children).forEach(button => {
+                button.disabled = true;
+                // Highlight the correct answer
+                if (button.textContent === correctAnswer) {
+                    button.classList.add('correct');
+                }
+            });
+
+            // Check if the selected answer is correct
+            if (selectedAnswer === correctAnswer) {
+                score++;
+                selectedButton.classList.add('correct');
+                explanationTitle.textContent = "Correct! 🎉";
+                explanationTitle.style.color = '#16a34a'; // Green
+            } else {
+                selectedButton.classList.add('incorrect');
+                explanationTitle.textContent = "Not quite... 🤔";
+                explanationTitle.style.color = '#dc2626'; // Red
+            }
+            
+            // Show explanation
+            const currentQuestion = questions.find(q => q.question === questionText.textContent);
+            explanationText.textContent = currentQuestion.explanation;
+            explanationBox.classList.remove('hidden');
+
+            // Show the next button
+            if (askedQuestionIndices.size < totalQuestions) {
+                nextBtn.textContent = "Next Question";
+            } else {
+                nextBtn.textContent = "Show Results";
+            }
+            nextBtn.classList.remove('hidden');
+
+            // Update score text
+            scoreText.textContent = `Score: ${score}`;
+        }
+
+        function updateProgress() {
+            const questionNumber = askedQuestionIndices.size;
+            progressText.textContent = `Question ${questionNumber} / ${totalQuestions}`;
+            const progressPercentage = (questionNumber / totalQuestions) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+        }
+
+        function showScore() {
+            quizScreen.classList.add('hidden');
+            scoreScreen.classList.remove('hidden');
+
+            finalScoreText.textContent = `Your final score is ${score} out of ${totalQuestions}.`;
+            
+            const percentage = (score / totalQuestions) * 100;
+            let feedback = '';
+            if (percentage >= 90) {
+                feedback = "Excellent! You're a science superstar! 🌟";
+            } else if (percentage >= 70) {
+                feedback = "Great job! You have a strong knowledge of science. 👍";
+            } else if (percentage >= 50) {
+                feedback = "Good effort! Keep practicing to improve. 💪";
+            } else {
+                feedback = "Don't worry! Review the topics and try again. You can do it! 📚";
+            }
+            scoreFeedbackText.textContent = feedback;
+        }
+    </script>
+</body>
+</html>
